@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Playground</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #00ff99;
+    --accent2: #ff3366;
+    --text: #e0e0f0;
+    --muted: #555570;
+    --header-h: 52px;
+    --bar-h: 38px;
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; }
+
+  /* HEADER */
+  header {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: relative;
+    z-index: 10;
+    gap: 12px;
+  }
+
+  .logo { font-size: 17px; font-weight: 800; letter-spacing: -0.5px; flex-shrink: 0; }
+  .logo span { color: var(--accent); }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .shortcut-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  .actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 13px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--muted); color: var(--text); }
+
+  .icon-btn {
+    width: 28px; height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .icon-btn.active { border-color: var(--accent) !important; color: var(--accent) !important; }
+
+  .btn-run { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .btn-run:hover { background: #00ffb3; border-color: #00ffb3; color: #000; }
+  .btn-clear:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* LAYOUT */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: calc(100vh - var(--header-h));
+    position: relative;
+  }
+  .workspace.vertical {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: 1fr 1fr;
+  }
+  .workspace.vertical .editor-pane { border-right: none; border-bottom: 1px solid var(--border); }
+  .workspace.vertical .divider {
+    top: 50% !important;
+    left: 0 !important;
+    width: 100%;
+    height: 4px;
+    margin-left: 0;
+    margin-top: -2px;
+    cursor: row-resize;
+  }
+
+  /* PANES */
+  .editor-pane {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .preview-pane { display: flex; flex-direction: column; }
+
+  .pane-bar {
+    height: var(--bar-h);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    gap: 7px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 5px var(--accent);
+    flex-shrink: 0;
+  }
+  .dot-preview { background: #ff3366; box-shadow: 0 0 5px #ff3366; }
+
+  .pane-bar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* EDITOR */
+  .editor-wrapper { flex: 1; position: relative; overflow: hidden; }
+
+  #editor {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    border: none; outline: none; resize: none;
+    padding: 16px 20px;
+    tab-size: 2;
+    caret-color: var(--accent);
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+    transition: font-size 0.1s;
+  }
+  #editor.wrap { white-space: pre-wrap; overflow-wrap: break-word; overflow-x: hidden; }
+  #editor::selection { background: rgba(0,255,153,0.15); }
+
+  /* PREVIEW */
+  #preview { flex: 1; border: none; background: #fff; }
+
+  .preview-pane.fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000;
+  }
+
+  /* STATUS */
+  #status {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    transition: color 0.3s;
+    min-width: 75px;
+    text-align: right;
+  }
+  #status.ok { color: var(--accent); }
+  #status.err { color: var(--accent2); }
+
+  /* DIVIDER */
+  .divider {
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    cursor: col-resize;
+    z-index: 5;
+    background: transparent;
+    transition: background 0.15s;
+  }
+  .divider:hover, .divider.dragging { background: var(--accent); }
+
+  /* AUTO TOGGLE */
+  .auto-toggle {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    cursor: pointer; user-select: none;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .toggle-pill {
+    width: 26px; height: 13px;
+    border-radius: 7px;
+    background: var(--border);
+    position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle-pill::after {
+    content: '';
+    position: absolute;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+    top: 2px; left: 2px;
+    transition: all 0.2s;
+  }
+  .auto-toggle.on .toggle-pill { background: var(--accent); }
+  .auto-toggle.on .toggle-pill::after { left: 15px; background: #000; }
+  .auto-toggle.on { color: var(--accent); }
+
+  /* FONT CONTROLS */
+  .font-controls { display: flex; align-items: center; gap: 2px; }
+  .font-btn {
+    width: 20px; height: 20px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; line-height: 1;
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .font-btn:hover { color: var(--text); border-color: var(--muted); }
+  #fontSizeLabel {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    min-width: 26px;
+    text-align: center;
+  }
+
+  /* UNSAVED DOT */
+  .unsaved-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 4px var(--accent2);
+    opacity: 0;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+  .unsaved-dot.visible { opacity: 1; }
+
+  /* SEP */
+  .sep { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
+
+  /* TOOLTIP */
+  [data-tip] { position: relative; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a28;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s 0.3s;
+    border: 1px solid var(--border);
+    z-index: 200;
+  }
+  [data-tip]:hover::after { opacity: 1; }
+
+  /* char counter */
+  #charCount { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--muted); }
+
+  /* BG GRID */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,153,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,153,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  header, .workspace { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">HTML<span>·</span>PLAY</div>
+
+  <div class="header-center">
+    <span class="shortcut-hint" title="Run code">⌘↵ run</span>
+    <span class="shortcut-hint" title="Download file">⌘S save</span>
+    <span class="shortcut-hint" title="Toggle comment">⌘/ comment</span>
+    <span class="shortcut-hint" title="Duplicate line">⌘D dup line</span>
+    <span class="shortcut-hint" title="Exit fullscreen">Esc exit fs</span>
+  </div>
+
+  <div class="actions">
+    <button class="icon-btn" id="layoutBtn" data-tip="Toggle vertical/horizontal split" onclick="toggleLayout()">⇅</button>
+    <button class="icon-btn" id="wrapBtn" data-tip="Toggle word wrap" onclick="toggleWrap()">↩</button>
+    <div class="sep" style="height:20px;"></div>
+    <button class="btn-clear" onclick="clearEditor()">Clear</button>
+    <button onclick="copyCode()" data-tip="Copy to clipboard">Copy</button>
+    <button onclick="downloadCode()" data-tip="Download as index.html">Save ↓</button>
+    <button class="btn-run" onclick="runCode()">▶ Run</button>
+  </div>
+</header>
+
+<div class="workspace" id="workspace">
+  <div class="editor-pane" id="editorPane">
+    <div class="pane-bar">
+      <div class="dot"></div>
+      editor
+      <div class="unsaved-dot" id="unsavedDot" data-tip="Unsaved changes"></div>
+      <div class="pane-bar-right">
+        <div class="font-controls">
+          <button class="font-btn" data-tip="Smaller font (−)" onclick="changeFontSize(-1)">−</button>
+          <span id="fontSizeLabel">13px</span>
+          <button class="font-btn" data-tip="Larger font (+)" onclick="changeFontSize(1)">+</button>
+        </div>
+        <div class="sep"></div>
+        <span id="lineCount">1 ln</span>
+        <span id="charCount">0 ch</span>
+      </div>
+    </div>
+    <div class="editor-wrapper">
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="<!-- Write your HTML here -->"></textarea>
+    </div>
+  </div>
+
+  <div class="divider" id="divider"></div>
+
+  <div class="preview-pane" id="previewPane">
+    <div class="pane-bar" style="justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:7px;">
+        <div class="dot dot-preview"></div>
+        preview
+      </div>
+      <div style="display:flex;align-items:center;gap:9px;">
+        <span id="status">ready</span>
+        <div class="sep"></div>
+        <label class="auto-toggle on" id="autoToggle" data-tip="Auto-render on keystroke">
+          <div class="toggle-pill"></div>
+          auto
+        </label>
+        <div class="sep"></div>
+        <button class="icon-btn" data-tip="Refresh preview" onclick="runCode()">↺</button>
+        <button class="icon-btn" id="fullscreenBtn" data-tip="Fullscreen preview (Esc to exit)" onclick="toggleFullscreen()">⛶</button>
+      </div>
+    </div>
+    <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+  </div>
+</div>
+
+<script>
+const editor      = document.getElementById('editor');
+const preview     = document.getElementById('preview');
+const statusEl    = document.getElementById('status');
+const lineCountEl = document.getElementById('lineCount');
+const charCountEl = document.getElementById('charCount');
+const autoToggle  = document.getElementById('autoToggle');
+const previewPane = document.getElementById('previewPane');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const unsavedDot  = document.getElementById('unsavedDot');
+const wrapBtn     = document.getElementById('wrapBtn');
+const workspace   = document.getElementById('workspace');
+const divider     = document.getElementById('divider');
+const fontLabel   = document.getElementById('fontSizeLabel');
+
+let autoRun = true;
+let debounceTimer;
+let fontSize = 13;
+let wordWrap = false;
+let isVertical = false;
+let isFullscreen = false;
+let lastSaved = '';
+
+// ─── DEFAULT CONTENT ───────────────────────────────────────────
+const DEFAULT = `<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+    h1 {
+      color: white;
+      font-size: 3rem;
+      text-align: center;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <h1>Hello, World! 👋</h1>
+</body>
+</html>`;
+
+editor.value = DEFAULT;
+lastSaved = DEFAULT;
+runCode();
+updateCounts();
+
+// ─── AUTO TOGGLE ───────────────────────────────────────────────
+autoToggle.addEventListener('click', () => {
+  autoRun = !autoRun;
+  autoToggle.classList.toggle('on', autoRun);
+});
+
+// ─── EDITOR INPUT ─────────────────────────────────────────────
+editor.addEventListener('input', () => {
+  updateCounts();
+  unsavedDot.classList.toggle('visible', editor.value !== lastSaved);
+  if (autoRun) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runCode, 500);
+    statusEl.textContent = 'editing…';
+    statusEl.className = '';
+  }
+});
+
+// ─── KEYBOARD SHORTCUTS ────────────────────────────────────────
+editor.addEventListener('keydown', (e) => {
+  const ctrl = e.ctrlKey || e.metaKey;
+
+  // Tab → indent
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = editor.selectionStart, end = editor.selectionEnd;
+    const val = editor.value;
+    if (s === end) {
+      editor.value = val.slice(0, s) + '  ' + val.slice(end);
+      editor.selectionStart = editor.selectionEnd = s + 2;
+    } else {
+      const lines = val.slice(s, end).replace(/^/gm, '  ');
+      editor.value = val.slice(0, s) + lines + val.slice(end);
+      editor.selectionStart = s;
+      editor.selectionEnd = s + lines.length;
+    }
+    updateCounts();
+  }
+
+  // Ctrl+Enter → run
+  if (ctrl && e.key === 'Enter') { e.preventDefault(); runCode(); }
+
+  // Ctrl+S → download
+  if (ctrl && e.key === 's') { e.preventDefault(); downloadCode(); }
+
+  // Ctrl+/ → toggle comment
+  if (ctrl && e.key === '/') { e.preventDefault(); toggleComment(); }
+
+  // Ctrl+D → duplicate line
+  if (ctrl && e.key === 'd') { e.preventDefault(); duplicateLine(); }
+});
+
+// Escape → exit fullscreen
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && isFullscreen) toggleFullscreen();
+});
+
+// ─── CORE FUNCTIONS ────────────────────────────────────────────
+function runCode() {
+  try {
+    preview.srcdoc = editor.value;
+    statusEl.textContent = '✓ rendered';
+    statusEl.className = 'ok';
+  } catch (err) {
+    statusEl.textContent = '✗ error';
+    statusEl.className = 'err';
+  }
+}
+
+function clearEditor() {
+  if (!editor.value || !confirm('Clear all content?')) return;
+  editor.value = '';
+  preview.srcdoc = '';
+  lastSaved = '';
+  unsavedDot.classList.remove('visible');
+  updateCounts();
+  statusEl.textContent = 'cleared';
+  statusEl.className = '';
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(editor.value).then(() => {
+    flash('✓ copied');
+  });
+}
+
+function downloadCode() {
+  const blob = new Blob([editor.value], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  lastSaved = editor.value;
+  unsavedDot.classList.remove('visible');
+  flash('✓ saved');
+}
+
+function toggleFullscreen() {
+  isFullscreen = !isFullscreen;
+  previewPane.classList.toggle('fullscreen', isFullscreen);
+  fullscreenBtn.textContent = isFullscreen ? '✕' : '⛶';
+  fullscreenBtn.classList.toggle('active', isFullscreen);
+}
+
+function changeFontSize(delta) {
+  fontSize = Math.min(Math.max(fontSize + delta, 9), 26);
+  editor.style.fontSize = fontSize + 'px';
+  fontLabel.textContent = fontSize + 'px';
+}
+
+function toggleWrap() {
+  wordWrap = !wordWrap;
+  editor.classList.toggle('wrap', wordWrap);
+  wrapBtn.classList.toggle('active', wordWrap);
+}
+
+function toggleLayout() {
+  isVertical = !isVertical;
+  workspace.classList.toggle('vertical', isVertical);
+  if (!isVertical) {
+    workspace.style.gridTemplateRows = '';
+    workspace.style.gridTemplateColumns = '1fr 1fr';
+    divider.style.top = '';
+    divider.style.left = '50%';
+  } else {
+    workspace.style.gridTemplateColumns = '';
+    workspace.style.gridTemplateRows = '1fr 1fr';
+    divider.style.left = '0';
+    divider.style.top = '50%';
+  }
+  document.getElementById('layoutBtn').classList.toggle('active', isVertical);
+}
+
+function toggleComment() {
+  const val = editor.value;
+  const s = editor.selectionStart;
+  const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+  const lineEnd = val.indexOf('\n', s);
+  const end = lineEnd === -1 ? val.length : lineEnd;
+  const line = val.slice(lineStart, end);
+  const isCommented = /^\s*<!--/.test(line);
+  const newLine = isCommented
+    ? line.replace(/<!--\s?/, '').replace(/\s?-->/, '')
+    : '<!-- ' + line.trim() + ' -->';
+  editor.value = val.slice(0, lineStart) + newLine + val.slice(end);
+  editor.selectionStart = editor.selectionEnd = s + (newLine.length - line.length);
+  updateCounts();
+}
+
+function duplicateLine() {
+  const val = editor.value;
+  const s = editor.selectionStart;
+  const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+  const lineEnd = val.indexOf('\n', s);
+  const end = lineEnd === -1 ? val.length : lineEnd;
+  const line = val.slice(lineStart, end);
+  editor.value = val.slice(0, end) + '\n' + line + val.slice(end);
+  editor.selectionStart = editor.selectionEnd = s + line.length + 1;
+  updateCounts();
+}
+
+function updateCounts() {
+  const val = editor.value;
+  const lines = val.split('\n').length;
+  lineCountEl.textContent = lines + ' ln' + (lines !== 1 ? 's' : '');
+  charCountEl.textContent = val.length + ' ch';
+}
+
+function flash(msg) {
+  const prev = statusEl.textContent;
+  statusEl.textContent = msg;
+  statusEl.className = 'ok';
+  setTimeout(() => {
+    statusEl.textContent = prev;
+    statusEl.className = prev.startsWith('✓') ? 'ok' : '';
+  }, 1500);
+}
+
+// ─── RESIZABLE DIVIDER ─────────────────────────────────────────
+let isDragging = false;
+
+divider.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  isDragging = true;
+  divider.classList.add('dragging');
+  document.body.style.userSelect = 'none';
+  document.body.style.cursor = isVertical ? 'row-resize' : 'col-resize';
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  const rect = workspace.getBoundingClientRect();
+  if (isVertical) {
+    const pct = Math.min(Math.max((e.clientY - rect.top) / rect.height * 100, 15), 85);
+    workspace.style.gridTemplateRows = `${pct}fr ${100 - pct}fr`;
+    divider.style.top = pct + '%';
+  } else {
+    const pct = Math.min(Math.max((e.clientX - rect.left) / rect.width * 100, 15), 85);
+    workspace.style.gridTemplateColumns = `${pct}fr ${100 - pct}fr`;
+    divider.style.left = pct + '%';
+  }
+});
+
+document.addEventListener('mouseup', () => {
+  if (!isDragging) return;
+  isDragging = false;
+  divider.classList.remove('dragging');
+  document.body.style.userSelect = '';
+  document.body.style.cursor = '';
+});
+</script>
+</body>
+</html>
